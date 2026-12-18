@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>AI Giải Cứu Đại Dương – Khối 6</title>
+    <style>
+      :root {
+        --topbar-reserve: 86px;
+        --stage-w: max(
+          320px,
+          min(1280px, calc(100vw - 24px), calc((100vh - var(--topbar-reserve)) * 16 / 9))
+        );
+        --stage-w: max(
+          320px,
+          min(1280px, calc(100dvw - 24px), calc((100dvh - var(--topbar-reserve)) * 16 / 9))
+        );
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-block-size: 100vh;
+        min-block-size: 100dvh;
+        background: radial-gradient(circle at top, #17527c 0%, #0d2b45 65%, #081c2e 100%);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+        color: #ffffff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        padding-block-start: max(10px, env(safe-area-inset-top));
+        padding-block-end: max(12px, env(safe-area-inset-bottom));
+        padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+        -webkit-text-size-adjust: 100%;
+      }
+
+      /* Thanh hành trình 1 hàng tối ưu cảm ứng iPad */
+      #top-bar {
+        inline-size: 100%;
+        max-inline-size: 1280px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-block: 6px;
+        padding-inline: 10px;
+        background: rgba(7, 25, 42, 0.76);
+        border: 1.5px solid rgba(63, 190, 213, 0.34);
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      .stage-stepper {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        gap: 6px;
+      }
+
+      .stepper-item {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+      }
+
+      .stepper-connector {
+        inline-size: 16px;
+        block-size: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        flex-shrink: 1;
+        min-inline-size: 6px;
+        transition: background-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .stepper-connector.completed {
+        background: #56c568;
+        box-shadow: 0 0 8px rgba(86, 197, 104, 0.55);
+      }
+
+      .nav-utilities {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .nav-divider {
+        inline-size: 1.5px;
+        block-size: 28px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.22);
+      }
+
+      .stage-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-block-size: 44px;
+        min-inline-size: 44px;
+        padding-block: 6px;
+        padding-inline: 12px;
+        border: 1.5px solid rgba(170, 232, 245, 0.26);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        color: #eaf7fc;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease,
+          transform 0.12s ease, box-shadow 0.18s ease;
+      }
+
+      @media (hover: hover) {
+        .stage-btn:hover {
+          background: rgba(63, 190, 213, 0.24);
+          border-color: #3fbed5;
+        }
+      }
+
+      .stage-btn:active {
+        transform: scale(0.96);
+      }
+
+      .stage-btn:focus-visible,
+      #sound-toggle:focus-visible,
+      .dialog-btn:focus-visible {
+        outline: 3px solid #3cfff8;
+        outline-offset: 2px;
+      }
+
+      .stage-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-inline-size: 24px;
+        block-size: 24px;
+        padding-inline: 6px;
+        border-radius: 999px;
+        background: rgba(63, 190, 213, 0.26);
+        color: #bff2fb;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        transition: background-color 0.18s ease, color 0.18s ease;
+      }
+
+      .stage-icon {
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .stage-label {
+        letter-spacing: -0.01em;
+      }
+
+      /* Trạng thái đã hoàn thành */
+      .stage-btn.completed {
+        border-color: rgba(86, 197, 104, 0.62);
+        background: rgba(86, 197, 104, 0.15);
+      }
+
+      .stage-btn.completed .stage-badge {
+        background: #56c568;
+        color: #072613;
+        font-size: 13px;
+      }
+
+      /* Trạng thái chặng đang học (không chỉ dùng màu: có đổ bóng, viền sáng và chữ đậm) */
+      .stage-btn[aria-current='step'] {
+        background: #febe40;
+        color: #10273d;
+        border: 2px solid #fff3cf;
+        font-weight: 700;
+        box-shadow: 0 4px 14px rgba(254, 190, 64, 0.42);
+      }
+
+      .stage-btn[aria-current='step'] .stage-badge {
+        background: #10273d;
+        color: #febe40;
+      }
+
+      .stage-btn.completed[aria-current='step'] .stage-badge {
+        background: #2e8b47;
+        color: #ffffff;
+      }
+
+      /* Nút Mở rộng tách riêng */
+      .stage-btn.extra-btn {
+        background: rgba(63, 190, 213, 0.16);
+        border: 1.5px dashed rgba(94, 219, 240, 0.72);
+        color: #b7f1fb;
+      }
+
+      .stage-btn.extra-btn.completed {
+        border-style: solid;
+        border-color: rgba(86, 197, 104, 0.75);
+        background: rgba(86, 197, 104, 0.18);
+      }
+
+      .stage-btn.extra-btn[aria-current='step'] {
+        background: #3fbed5;
+        color: #082035;
+        border: 2px solid #d2f8ff;
+        box-shadow: 0 4px 14px rgba(63, 190, 213, 0.42);
+      }
+
+      .stage-btn.extra-btn[aria-current='step'] .stage-badge {
+        background: #082035;
+        color: #3fbed5;
+      }
+
+      .stage-btn.extra-btn.completed[aria-current='step'] .stage-badge {
+        background: #2e8b47;
+        color: #ffffff;
+      }
+
+      /* Nút Âm thanh tròn 44x44 dễ chạm */
+      #sound-toggle {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 44px;
+        block-size: 44px;
+        padding: 0;
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        font-size: 19px;
+        line-height: 1;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+      }
+
+      @media (hover: hover) {
+        #sound-toggle:hover {
+          background: rgba(255, 255, 255, 0.22);
+        }
+      }
+
+      #sound-toggle:active {
+        transform: scale(0.94);
+      }
+
+      #sound-toggle.muted {
+        background: rgba(235, 87, 87, 0.26);
+        border-color: rgba(235, 87, 87, 0.85);
+      }
+
+      /* Khung trò chơi 16:9 tự co giãn vừa khít 1 màn hình iPad */
+      #container {
+        position: relative;
+        inline-size: var(--stage-w);
+        min-inline-size: 320px;
+        margin-inline: auto;
+        user-select: none;
+        -webkit-user-select: none;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+        border-radius: 12px;
+      }
+
+      #container-react {
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: 0;
+        inline-size: 100%;
+        min-inline-size: 320px;
+        margin-inline: auto;
+        user-select: none;
+        -webkit-user-select: none;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+        font-size: calc(var(--stage-w) * 18 / 930);
+        line-height: 1.35;
+        color: rgb(30, 30, 30);
+      }
+
+      #background-canvas {
+        position: absolute;
+        inset-inline-start: 0;
+        inline-size: 100%;
+        z-index: -1;
+        border-radius: 12px;
+      }
+
+      #activity-canvas {
+        inline-size: 100%;
+        display: block;
+        border-radius: 12px;
+        border: none;
+      }
+
+      #container-react button {
+        padding: 1.4% 2.8%;
+        font-family: inherit;
+        font-weight: 600;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      #pondTextMarkdown p {
+        margin: 0;
+      }
+      #pondTextMarkdown strong {
+        color: #eb5757;
+        font-weight: 600;
+      }
+      #pondTextMarkdown em {
+        color: #56c568;
+        font-style: normal;
+        font-weight: 600;
+      }
+
+      /* Hộp thoại chuẩn native <dialog> */
+      dialog.kdc-dialog {
+        border: none;
+        border-radius: 20px;
+        padding: 26px 24px 22px;
+        max-inline-size: min(480px, calc(100dvw - 32px));
+        inline-size: 100%;
+        background: #ffffff;
+        color: #2f353e;
+        text-align: center;
+        box-shadow: 0 20px 52px rgba(0, 0, 0, 0.48);
+      }
+
+      dialog.kdc-dialog:modal {
+        overscroll-behavior: contain;
+      }
+
+      dialog.kdc-dialog::backdrop {
+        background: rgba(6, 20, 34, 0.72);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
+
+      .dialog-emoji {
+        font-size: 40px;
+        line-height: 1;
+        margin-block-end: 10px;
+      }
+
+      .kdc-dialog h1 {
+        margin: 0 0 10px;
+        font-size: 22px;
+        line-height: 1.3;
+        color: #123c60;
+      }
+
+      .kdc-dialog p {
+        margin: 0 0 22px;
+        font-size: 15px;
+        line-height: 1.55;
+        color: #45525e;
+      }
+
+      .dialog-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      .dialog-btn {
+        appearance: none;
+        border: none;
+        border-radius: 12px;
+        min-block-size: 46px;
+        padding-block: 10px;
+        padding-inline: 18px;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.12s ease, filter 0.15s ease;
+      }
+
+      .dialog-btn:active {
+        transform: scale(0.97);
+      }
+
+      .dialog-btn.primary {
+        background: #febe40;
+        color: #10273d;
+      }
+
+      .dialog-btn.secondary {
+        background: #3fbed5;
+        color: #082035;
+      }
+
+      .dialog-btn.ghost {
+        background: #e6ecf0;
+        color: #2f353e;
+      }
+
+      .dialog-btn.danger-soft {
+        background: #ffe7e7;
+        color: #a92828;
+      }
+
+      /* iPad cầm dọc & màn hình trung bình: thu gọn tên các chặng chưa chọn để giữ gọn 1 hàng */
+      @media screen and (max-width: 960px) {
+        #top-bar {
+          padding-inline: 8px;
+          gap: 6px;
+        }
+
+        .stage-stepper {
+          gap: 4px;
+        }
+
+        .stepper-connector {
+          inline-size: 10px;
+        }
+
+        .stage-btn {
+          padding-inline: 10px;
+        }
+
+        .stage-stepper .stage-btn:not([aria-current='step']) .stage-label {
+          display: none;
+        }
+      }
+
+      /* Màn hình hẹp hơn nữa (điện thoại / split-view iPad hẹp) */
+      @media screen and (max-width: 600px) {
+        .stepper-connector,
+        .nav-divider {
+          display: none;
+        }
+
+        .stage-btn {
+          padding-inline: 8px;
+          font-size: 13px;
+        }
+
+        .stage-btn.extra-btn:not([aria-current='step']) .stage-label {
+          display: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .stage-btn,
+        .stage-badge,
+        .stepper-connector,
+        #sound-toggle,
+        .dialog-btn {
+          transition: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .stage-btn[aria-current='step'] {
+          border: 3px solid Highlight;
+          forced-color-adjust: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav id="top-bar" aria-label="Hành trình các chặng học tập">
+      <ol class="stage-stepper" id="level-select">
+        <li class="stepper-item">
+          <button
+            type="button"
+            class="stage-btn"
+            data-mode="fishvtrash"
+            data-code="1"
+            data-title="Chặng 1: Cá &amp; Rác"
+          >
+            <span class="stage-badge" aria-hidden="true">1</span>
+            <span class="stage-icon" aria-hidden="true">🐟</span>
+            <span class="stage-label">Cá &amp; Rác</span>
+          </button>
+        </li>
+        <li class="stepper-connector" data-after-mode="fishvtrash" aria-hidden="true"></li>
+        <li class="stepper-item">
+          <button
+            type="button"
+            class="stage-btn"
+            data-mode="creaturesvtrashdemo"
+            data-code="2.1"
+            data-title="Chặng 2.1: AI nhận nhầm"
+          >
+            <span class="stage-badge" aria-hidden="true">2.1</span>
+            <span class="stage-icon" aria-hidden="true">🤖</span>
+            <span class="stage-label">AI nhận nhầm</span>
+          </button>
+        </li>
+        <li class="stepper-connector" data-after-mode="creaturesvtrashdemo" aria-hidden="true"></li>
+        <li class="stepper-item">
+          <button
+            type="button"
+            class="stage-btn"
+            data-mode="creaturesvtrash"
+            data-code="2.2"
+            data-title="Chặng 2.2: Sinh vật biển"
+          >
+            <span class="stage-badge" aria-hidden="true">2.2</span>
+            <span class="stage-icon" aria-hidden="true">🐢</span>
+            <span class="stage-label">Sinh vật biển</span>
+          </button>
+        </li>
+        <li class="stepper-connector" data-after-mode="creaturesvtrash" aria-hidden="true"></li>
+        <li class="stepper-item">
+          <button
+            type="button"
+            class="stage-btn"
+            data-mode="short"
+            data-code="2.3"
+            data-title="Chặng 2.3: Màu &amp; Dáng"
+          >
+            <span class="stage-badge" aria-hidden="true">2.3</span>
+            <span class="stage-icon" aria-hidden="true">🎨</span>
+            <span class="stage-label">Màu &amp; Dáng</span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="nav-utilities">
+        <span class="nav-divider" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="stage-btn extra-btn"
+          data-mode="long"
+          data-code="★"
+          data-title="Phần Mở rộng"
+        >
+          <span class="stage-badge" aria-hidden="true">★</span>
+          <span class="stage-label">Mở rộng</span>
+        </button>
+        <button
+          type="button"
+          id="sound-toggle"
+          aria-pressed="false"
+          aria-label="Tắt âm thanh"
+          title="Tắt hoặc bật âm thanh"
+        >
+          <span class="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </nav>
+
+    <div id="container">
+      <div id="container-react"></div>
+      <canvas id="background-canvas"></canvas>
+      <canvas id="activity-canvas"></canvas>
+    </div>
+
+    <!-- Hộp thoại chúc mừng hoàn thành -->
+    <dialog
+      id="completion-dialog"
+      class="kdc-dialog"
+      closedby="any"
+      aria-labelledby="completion-title"
+    >
+      <div class="dialog-emoji" aria-hidden="true">🎉</div>
+      <h1 id="completion-title">Chúc mừng bạn đã hoàn thành!</h1>
+      <p id="completion-desc">
+        Bạn đã hoàn thành các chặng Giải cứu đại dương: gán nhãn dữ liệu huấn luyện AI phân loại Cá – Rác, bổ sung dữ liệu Sinh vật biển và thử nghiệm tiêu chí Màu sắc – Hình dáng.
+      </p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="replay" class="dialog-btn primary" autofocus>
+          Chơi lại từ Chặng 1
+        </button>
+        <button type="submit" value="extra" class="dialog-btn secondary" id="btn-try-extra">
+          Khám phá Mở rộng
+        </button>
+        <button type="submit" value="stay" class="dialog-btn ghost">
+          Ở lại màn này
+        </button>
+      </form>
+    </dialog>
+
+    <!-- Hộp thoại xác nhận khi học sinh đang dạy dở AI và bấm chuyển chặng -->
+    <dialog
+      id="switch-confirm-dialog"
+      class="kdc-dialog"
+      closedby="any"
+      aria-labelledby="switch-confirm-title"
+    >
+      <div class="dialog-emoji" aria-hidden="true">🐠</div>
+      <h1 id="switch-confirm-title">Bạn đang dạy dở cho AI!</h1>
+      <p id="switch-confirm-desc">
+        Nếu chuyển chặng ngay bây giờ, dữ liệu bạn vừa gán nhãn ở chặng này sẽ chưa được lưu lại. Bạn có muốn chuyển không?
+      </p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="stay" class="dialog-btn primary" autofocus>
+          Ở lại dạy tiếp
+        </button>
+        <button type="submit" value="switch" class="dialog-btn danger-soft">
+          Vẫn chuyển chặng
+        </button>
+      </form>
+    </dialog>
+
+    <script src="oceans.js"></script>
+  </body>
+</html>
